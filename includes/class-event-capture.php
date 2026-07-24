@@ -13,7 +13,7 @@ class TourmasterFacebookPlugin_EventCapture {
 		
 		// Registration and Checkout
 		add_action('tourmaster_user_register', [$this, 'capture_registration']);
-		add_action('goodlayers_payment_page_init', [$this, 'capture_initiate_checkout']);
+		add_action('include_goodlayers_payment_script', [$this, 'capture_initiate_checkout']);
 	}
 
 	public function capture_purchase($tid, $payment_info) {
@@ -139,30 +139,51 @@ class TourmasterFacebookPlugin_EventCapture {
 	}
 
 	public function capture_initiate_checkout() {
-		$tid = empty($_GET['tid']) ? 0 : intval($_GET['tid']);
-		if (empty($tid)) return;
-
-		$result = tourmaster_get_booking_data(array('id' => $tid), array('single' => true));
-		if (empty($result)) return;
-		
-		$contact_info = json_decode($result->contact_info, true);
-
-		if( !empty($result->currency) ){
-			$booking_currency = json_decode($result->currency, true);
-			$source_currency  = strtoupper($booking_currency['currency-code']);
-		} else {
-			$source_currency = strtoupper(tourmaster_get_option('general', 'currency-code', 'MAD'));
+		$booking_detail = array();
+		if( !empty($_POST) && !empty($_POST['tour-id']) ){
+			$booking_detail = stripslashes_deep($_POST);
+		} else if( !empty($_COOKIE['tourmaster-booking-detail']) ){
+			$booking_detail = json_decode(wp_unslash($_COOKIE['tourmaster-booking-detail']), true);
+			$booking_detail = stripslashes_deep($booking_detail); 
 		}
 
-		$tour_slug     = get_post_field('post_name', $result->tour_id);
-		$tour_url      = esc_url(get_permalink($result->tour_id));
-		$tour_quantity = !empty($result->traveller_amount) ? intval($result->traveller_amount) : 1;
-		$external_id   = !empty($result->user_id) ? $result->user_id : null;
+		if (empty($booking_detail) || empty($booking_detail['tour-id'])) {
+			return;
+		}
+
+		$tour_id = intval($booking_detail['tour-id']);
+		$tour_slug = get_post_field('post_name', $tour_id);
+		$tour_url = esc_url(get_permalink($tour_id));
+
+		$tour_quantity = 1;
+		$total_price = 0;
+		$source_currency = strtoupper(tourmaster_get_option('general', 'currency-code', 'MAD'));
+
+		if (function_exists('tourmaster_get_tour_date_price') && !empty($booking_detail['tour-date'])) {
+			$tour_option = tourmaster_get_post_meta($tour_id, 'tourmaster-tour-option');
+			$date_price = tourmaster_get_tour_date_price($tour_option, $tour_id, $booking_detail['tour-date']);
+			$date_price = tourmaster_get_tour_date_price_package($date_price, $booking_detail);
+			
+			if (function_exists('tourmaster_get_tour_people_amount')) {
+				$tour_quantity = tourmaster_get_tour_people_amount($tour_option, $date_price, $booking_detail, 'all');
+			}
+			if (function_exists('tourmaster_get_tour_price')) {
+				$tour_price = tourmaster_get_tour_price($tour_option, $date_price, $booking_detail);
+				$total_price = !empty($tour_price['total-price']) ? $tour_price['total-price'] : 0;
+			}
+		}
+
+		// Ensure we don't trigger the same event multiple times on reload
+		// We could use a static variable or a transient, but for now we'll just send it.
+		// It's acceptable for InitiateCheckout to fire multiple times if they reload step 2.
+
+		$external_id = is_user_logged_in() ? get_current_user_id() : null;
+		$current_user = wp_get_current_user();
 
 		$custom_data = [
 			'custom_data' => [
 				'currency'         => $source_currency,
-				'value'            => $result->total_price,
+				'value'            => $total_price,
 				'contents'         => [
 					[
 						'id'                => $tour_slug,
@@ -175,13 +196,9 @@ class TourmasterFacebookPlugin_EventCapture {
 				'action_source'    => 'website',
 			],
 			'user_data' => [
-				AAMSettingsFields::EMAIL       => !empty($contact_info['email'])           ? $contact_info['email']           : '',
-				AAMSettingsFields::FIRST_NAME  => !empty($contact_info['first_name'])      ? $contact_info['first_name']      : '',
-				AAMSettingsFields::LAST_NAME   => !empty($contact_info['last_name'])       ? $contact_info['last_name']       : '',
-				AAMSettingsFields::PHONE       => !empty($contact_info['phone'])           ? $contact_info['phone']           : '',
-				AAMSettingsFields::COUNTRY     => !empty($contact_info['country'])         ? $contact_info['country']         : '',
-				AAMSettingsFields::ZIP_CODE    => !empty($contact_info['zipcode'])         ? $contact_info['zipcode']         : '',
-				AAMSettingsFields::CITY        => !empty($contact_info['city'])            ? $contact_info['city']            : '',
+				AAMSettingsFields::EMAIL       => ($external_id && !empty($current_user->user_email)) ? $current_user->user_email : '',
+				AAMSettingsFields::FIRST_NAME  => ($external_id && !empty($current_user->first_name)) ? $current_user->first_name : '',
+				AAMSettingsFields::LAST_NAME   => ($external_id && !empty($current_user->last_name)) ? $current_user->last_name : '',
 				AAMSettingsFields::EXTERNAL_ID => $external_id,
 			],
 		];
