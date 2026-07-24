@@ -1,6 +1,10 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+use FacebookPixelPlugin\Core\FacebookPixel;
+use FacebookPixelPlugin\Core\ServerEventFactory;
+use FacebookPixelPlugin\Core\FacebookServerSideEvent;
+
 class TourmasterFacebookPlugin_Cron {
 
 	const TRACKING_NAME = 'wp-tourmaster-tours';

@@ -1,6 +1,8 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+use FacebookPixelPlugin\Core\AAMSettingsFields;
+
 class TourmasterFacebookPlugin_EventCapture {
 
 	public function init() {
