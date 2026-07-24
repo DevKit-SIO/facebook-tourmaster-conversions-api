@@ -1,0 +1,189 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+class TourmasterFacebookPlugin_EventCapture {
+
+	public function init() {
+		// Purchase and Lead
+		add_action('goodlayers_set_payment_complete', [$this, 'capture_purchase']);
+		add_action('wp_ajax_tourmaster_send_enquiry_form', [$this, 'capture_enquiry'], 1);
+		add_action('wp_ajax_nopriv_tourmaster_send_enquiry_form', [$this, 'capture_enquiry'], 1);
+		
+		// Registration and Checkout
+		add_action('tourmaster_user_register', [$this, 'capture_registration']);
+		add_action('goodlayers_payment_page_init', [$this, 'capture_initiate_checkout']);
+	}
+
+	public function capture_purchase($tid, $payment_info) {
+		$result = tourmaster_get_booking_data(array('id' => $tid), array('single' => true));
+		if( empty($result) ) return;
+
+		$contact_info = json_decode($result->contact_info, true);
+
+		$source_currency = 'MAD';
+		if( !empty($result->currency) ){
+			$booking_currency = json_decode($result->currency, true);
+			$source_currency  = strtoupper($booking_currency['currency-code']);
+		}else{
+			$source_currency = strtoupper(tourmaster_get_option('general', 'currency-code', 'MAD'));
+		}
+
+		$tour_slug = get_post_field('post_name', $result->tour_id);
+		$tour_url = esc_url(get_permalink($result->tour_id));
+		$tour_quantity = !empty($result->traveller_amount) ? intval($result->traveller_amount) : 1;
+		$external_id = !empty($result->user_id) ? $result->user_id : null;
+
+		$custom_data = [
+			'custom_data'=> [
+				'currency'=> $source_currency,
+				'value'=> $result->total_price,
+	        	'contents'=> [
+	            	[
+	            		'id'=> $tour_slug,
+	            		'quantity'=> $tour_quantity,
+	            		'delivery_category'=> 'in_store',
+	            	]
+	        	],
+	        	'content_type'=> 'product',
+		        'event_source_url'=> $tour_url,
+		        'action_source'=> 'website',
+			], 
+			'user_data'=> [
+				AAMSettingsFields::EMAIL=> !empty($contact_info['email']) ? $contact_info['email'] : '',
+				AAMSettingsFields::FIRST_NAME=> !empty($contact_info['first_name']) ? $contact_info['first_name'] : '',
+				AAMSettingsFields::LAST_NAME=> !empty($contact_info['last_name']) ? $contact_info['last_name'] : '',
+				AAMSettingsFields::PHONE=> !empty($contact_info['phone']) ? $contact_info['phone'] : '',
+				AAMSettingsFields::COUNTRY=> !empty($contact_info['country']) ? $contact_info['country'] : '',
+				AAMSettingsFields::ZIP_CODE=> !empty($contact_info['zipcode']) ? $contact_info['zipcode'] : '',
+				AAMSettingsFields::CITY=> !empty($contact_info['city']) ? $contact_info['city'] : '',
+				AAMSettingsFields::EXTERNAL_ID=> $external_id,
+			]
+		];
+
+		// We assume FacebookPixel::PURCHASE or simply 'Purchase'
+		// It's safer to use the string 'Purchase' just in case class is unavailable when queued
+		TourmasterFacebookPlugin_DB::insert_event('Purchase', $custom_data);
+	}
+
+	public function capture_enquiry() {
+		if( empty($_POST['data']) ) return;
+		
+		$data = array();
+		parse_str($_POST['data'], $data);
+		
+		if (empty($data['email-address']) || !is_email($data['email-address'])) {
+			return;
+		}
+
+		$tour_id = !empty($data['tour-id']) ? $data['tour-id'] : 0;
+		$tour_slug = '';
+		$tour_url = '';
+		if (!empty($tour_id)) {
+			$tour_slug = get_post_field('post_name', $tour_id);
+			$tour_url = esc_url(get_permalink($tour_id));
+		}
+
+		$quantity = 0;
+		if (!empty($data['guests-number'])) {
+			$quantity += intval($data['guests-number']);
+		}
+		if (!empty($data['children-number'])) {
+			$quantity += intval($data['children-number']);
+		}
+		if ($quantity <= 0) {
+			$quantity = 1;
+		}
+
+		$custom_data = [
+			'custom_data'=> [
+	        	'contents'=> [
+	            	[
+	            		'id'=> $tour_slug,
+	            		'quantity'=> $quantity,
+	            	]
+	        	],
+	        	'content_type'=> 'product',
+		        'event_source_url'=> $tour_url,
+		        'action_source'=> 'website',
+			], 
+			'user_data'=> [
+				AAMSettingsFields::EMAIL=> !empty($data['email-address']) ? $data['email-address'] : '',
+				AAMSettingsFields::FIRST_NAME=> !empty($data['full-name']) ? $data['full-name'] : '',
+				AAMSettingsFields::PHONE=> !empty($data['telephone']) ? $data['telephone'] : '',
+			]
+		];
+
+		TourmasterFacebookPlugin_DB::insert_event('Lead', $custom_data);
+	}
+
+	public function capture_registration($user_id) {
+		$user_info = get_userdata($user_id);
+		if (!$user_info) return;
+
+		$custom_data = [
+			'custom_data' => [
+				'content_name' => 'User Registration',
+				'status' => true
+			],
+			'user_data' => [
+				AAMSettingsFields::EMAIL => !empty($user_info->user_email) ? $user_info->user_email : '',
+				AAMSettingsFields::FIRST_NAME => !empty($user_info->first_name) ? $user_info->first_name : '',
+				AAMSettingsFields::LAST_NAME => !empty($user_info->last_name) ? $user_info->last_name : '',
+				AAMSettingsFields::EXTERNAL_ID => $user_id,
+			]
+		];
+
+		TourmasterFacebookPlugin_DB::insert_event('CompleteRegistration', $custom_data);
+	}
+
+	public function capture_initiate_checkout() {
+		$tid = empty($_GET['tid']) ? 0 : intval($_GET['tid']);
+		if (empty($tid)) return;
+
+		$result = tourmaster_get_booking_data(array('id' => $tid), array('single' => true));
+		if (empty($result)) return;
+		
+		$contact_info = json_decode($result->contact_info, true);
+
+		if( !empty($result->currency) ){
+			$booking_currency = json_decode($result->currency, true);
+			$source_currency  = strtoupper($booking_currency['currency-code']);
+		} else {
+			$source_currency = strtoupper(tourmaster_get_option('general', 'currency-code', 'MAD'));
+		}
+
+		$tour_slug     = get_post_field('post_name', $result->tour_id);
+		$tour_url      = esc_url(get_permalink($result->tour_id));
+		$tour_quantity = !empty($result->traveller_amount) ? intval($result->traveller_amount) : 1;
+		$external_id   = !empty($result->user_id) ? $result->user_id : null;
+
+		$custom_data = [
+			'custom_data' => [
+				'currency'         => $source_currency,
+				'value'            => $result->total_price,
+				'contents'         => [
+					[
+						'id'                => $tour_slug,
+						'quantity'          => $tour_quantity,
+						'delivery_category' => 'in_store',
+					],
+				],
+				'content_type'     => 'product',
+				'event_source_url' => $tour_url,
+				'action_source'    => 'website',
+			],
+			'user_data' => [
+				AAMSettingsFields::EMAIL       => !empty($contact_info['email'])           ? $contact_info['email']           : '',
+				AAMSettingsFields::FIRST_NAME  => !empty($contact_info['first_name'])      ? $contact_info['first_name']      : '',
+				AAMSettingsFields::LAST_NAME   => !empty($contact_info['last_name'])       ? $contact_info['last_name']       : '',
+				AAMSettingsFields::PHONE       => !empty($contact_info['phone'])           ? $contact_info['phone']           : '',
+				AAMSettingsFields::COUNTRY     => !empty($contact_info['country'])         ? $contact_info['country']         : '',
+				AAMSettingsFields::ZIP_CODE    => !empty($contact_info['zipcode'])         ? $contact_info['zipcode']         : '',
+				AAMSettingsFields::CITY        => !empty($contact_info['city'])            ? $contact_info['city']            : '',
+				AAMSettingsFields::EXTERNAL_ID => $external_id,
+			],
+		];
+
+		TourmasterFacebookPlugin_DB::insert_event('InitiateCheckout', $custom_data);
+	}
+}
