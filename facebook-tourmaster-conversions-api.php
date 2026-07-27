@@ -24,6 +24,30 @@ require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-cron.php';
 register_activation_hook( __FILE__, array( 'TourmasterFacebookPlugin_Activator', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'TourmasterFacebookPlugin_Deactivator', 'deactivate' ) );
 
+if ( ! function_exists('tourmaster_update_booking_data') ) {
+	function tourmaster_update_booking_data( $data, $where, $format, $where_format ){
+		global $wpdb;
+
+		$should_trigger = false;
+		if ( isset($data['order_status']) && in_array($data['order_status'], array('online-paid', 'approved', 'deposit-paid')) ) {
+			if ( !empty($where['id']) ) {
+				$prev_status = $wpdb->get_var($wpdb->prepare("SELECT order_status FROM {$wpdb->prefix}tourmaster_order WHERE id = %d", $where['id']));
+				if ( $prev_status !== $data['order_status'] ) {
+					$should_trigger = true;
+				}
+			}
+		}
+
+		$result = $wpdb->update($wpdb->prefix . 'tourmaster_order', $data, $where, $format, $where_format);
+
+		if ( $should_trigger && !empty($where['id']) ) {
+			do_action('tourmaster_facebook_plugin_order_paid', $where['id'], $data);
+		}
+
+		return $result;
+	}
+}
+
 class TourmasterFacebookPlugin_Main {
 
 	private $missing_dependencies = array();
