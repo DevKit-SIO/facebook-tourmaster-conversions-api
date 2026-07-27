@@ -13,8 +13,7 @@ class TourmasterFacebookPlugin_EventCapture {
 		
 		// Registration and Checkout
 		add_action('tourmaster_user_register', [$this, 'capture_registration']);
-		add_action('goodlayers_payment_page_init', [$this, 'capture_initiate_checkout']);
-		add_action('goodlayers_room_payment_page_init', [$this, 'capture_initiate_checkout']);
+		add_action('include_goodlayers_payment_script', [$this, 'capture_initiate_checkout']);
 	}
 
 	public function capture_purchase($tid, $payment_info) {
@@ -33,28 +32,7 @@ class TourmasterFacebookPlugin_EventCapture {
 
 		$tour_slug = get_post_field('post_name', $result->tour_id);
 		$tour_url = esc_url(get_permalink($result->tour_id));
-		$tour_quantity = 1;
-		if (!empty($result->traveller_amount)) {
-			$traveller_amount = $result->traveller_amount;
-			if (is_string($traveller_amount)) {
-				$decoded = json_decode($traveller_amount, true);
-				if (is_array($decoded)) {
-					$traveller_amount = $decoded;
-				} else {
-					$unserialized = @unserialize($traveller_amount);
-					if (is_array($unserialized)) {
-						$traveller_amount = $unserialized;
-					}
-				}
-			}
-			
-			if (is_array($traveller_amount) && isset($traveller_amount['sum'])) {
-				$tour_quantity = intval($traveller_amount['sum']);
-			} else if (is_numeric($traveller_amount)) {
-				$tour_quantity = intval($traveller_amount);
-			}
-		}
-
+		$tour_quantity = !empty($result->traveller_amount) ? intval($result->traveller_amount) : 1;
 		$external_id = !empty($result->user_id) ? $result->user_id : null;
 
 		$custom_data = [
@@ -187,12 +165,7 @@ class TourmasterFacebookPlugin_EventCapture {
 			$date_price = tourmaster_get_tour_date_price_package($date_price, $booking_detail);
 			
 			if (function_exists('tourmaster_get_tour_people_amount')) {
-				$amount = tourmaster_get_tour_people_amount($tour_option, $date_price, $booking_detail, 'sum');
-				if (is_numeric($amount)) {
-					$tour_quantity = intval($amount);
-				} else if (is_array($amount) && isset($amount['sum'])) {
-					$tour_quantity = intval($amount['sum']);
-				}
+				$tour_quantity = tourmaster_get_tour_people_amount($tour_option, $date_price, $booking_detail, 'all');
 			}
 			if (function_exists('tourmaster_get_tour_price')) {
 				$tour_price = tourmaster_get_tour_price($tour_option, $date_price, $booking_detail);
