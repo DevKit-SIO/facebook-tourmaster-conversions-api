@@ -20,6 +20,7 @@ require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-deactivator.php';
 require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-db.php';
 require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-event-capture.php';
 require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-cron.php';
+require_once TOURMASTER_FACEBOOK_PLUGIN_PATH . 'includes/class-admin-page.php';
 
 register_activation_hook( __FILE__, array( 'TourmasterFacebookPlugin_Activator', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'TourmasterFacebookPlugin_Deactivator', 'deactivate' ) );
@@ -94,6 +95,11 @@ class TourmasterFacebookPlugin_Main {
 
 		$cron = new TourmasterFacebookPlugin_Cron();
 		$cron->init();
+
+		if ( is_admin() ) {
+			$admin_page = new TourmasterFacebookPlugin_AdminPage();
+			$admin_page->init();
+		}
 	}
 }
 

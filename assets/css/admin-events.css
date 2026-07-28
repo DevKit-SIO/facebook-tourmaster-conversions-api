@@ -1,0 +1,310 @@
+/* ====================================
+   Facebook Events Admin Page Styles
+   ==================================== */
+
+.tourmaster-fb-events-wrap {
+	max-width: 1400px;
+}
+
+.tourmaster-fb-events-wrap h1 {
+	display: flex;
+	align-items: center;
+	margin-bottom: 20px;
+}
+
+/* ---- Stats Cards ---- */
+.tourmaster-fb-events-stats {
+	display: flex;
+	gap: 16px;
+	margin-bottom: 24px;
+	flex-wrap: wrap;
+}
+
+.tourmaster-fb-stat-card {
+	background: #fff;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+	padding: 16px 24px;
+	min-width: 140px;
+	text-align: center;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+	transition: box-shadow 0.2s ease;
+}
+
+.tourmaster-fb-stat-card:hover {
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tourmaster-fb-stat-number {
+	display: block;
+	font-size: 28px;
+	font-weight: 700;
+	color: #1d2327;
+	line-height: 1.2;
+}
+
+.tourmaster-fb-stat-label {
+	display: block;
+	font-size: 12px;
+	color: #787c82;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+	margin-top: 4px;
+}
+
+.tourmaster-fb-stat-new     { border-left: 4px solid #2271b1; }
+.tourmaster-fb-stat-success { border-left: 4px solid #00a32a; }
+.tourmaster-fb-stat-failed  { border-left: 4px solid #d63638; }
+.tourmaster-fb-stat-cron    { border-left: 4px solid #dba617; }
+
+/* ---- Filter Bar ---- */
+.tourmaster-fb-events-filter {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 10px;
+	padding: 10px 16px;
+	background: #fff;
+	border: 1px solid #e0e0e0;
+	border-radius: 6px;
+	flex-wrap: wrap;
+}
+
+.tourmaster-fb-events-filter a {
+	text-decoration: none;
+	padding: 6px 14px;
+	border-radius: 20px;
+	font-size: 13px;
+	color: #50575e;
+	transition: all 0.15s ease;
+}
+
+.tourmaster-fb-events-filter a:hover {
+	background: #f0f0f1;
+	color: #1d2327;
+}
+
+.tourmaster-fb-events-filter a.current {
+	background: #2271b1;
+	color: #fff;
+	font-weight: 600;
+}
+
+.tourmaster-fb-events-filter a .count {
+	font-size: 11px;
+	opacity: 0.7;
+}
+
+/* ---- Bulk Action Bar ---- */
+.tourmaster-fb-bulk-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0;
+}
+
+.tourmaster-fb-bulk-select {
+	min-width: 160px;
+}
+
+.tourmaster-fb-bulk-feedback {
+	display: none;
+	font-size: 13px;
+	padding: 4px 12px;
+	border-radius: 4px;
+	font-weight: 500;
+}
+
+.tourmaster-fb-feedback-ok {
+	background: #e8f5e9;
+	color: #2e7d32;
+	border: 1px solid #a5d6a7;
+}
+
+.tourmaster-fb-feedback-error {
+	background: #ffebee;
+	color: #c62828;
+	border: 1px solid #ef9a9a;
+}
+
+/* ---- Table ---- */
+.tourmaster-fb-events-table {
+	border-radius: 8px;
+	overflow: hidden;
+	border: 1px solid #e0e0e0;
+	margin-top: 0;
+}
+
+.tourmaster-fb-events-table thead th,
+.tourmaster-fb-events-table tfoot th {
+	font-weight: 600;
+	font-size: 13px;
+	color: #1d2327;
+	padding: 10px 8px;
+}
+
+.tourmaster-fb-events-table tbody td {
+	vertical-align: middle;
+	padding: 10px 8px;
+}
+
+/* Checkbox column */
+.tourmaster-fb-events-table .column-cb {
+	width: 30px;
+	text-align: center;
+	padding: 10px 4px !important;
+}
+
+.tourmaster-fb-events-table .column-id {
+	width: 50px;
+	text-align: center;
+}
+
+.tourmaster-fb-events-table .column-event   { width: 160px; }
+.tourmaster-fb-events-table .column-status  { width: 100px; }
+.tourmaster-fb-events-table .column-attempts { width: 80px; text-align: center; }
+.tourmaster-fb-events-table .column-payload  { min-width: 200px; }
+
+.tourmaster-fb-events-table .column-created,
+.tourmaster-fb-events-table .column-updated {
+	width: 130px;
+}
+
+.tourmaster-fb-events-table .column-actions {
+	width: 150px;
+	text-align: center;
+}
+
+/* ---- Sortable headers ---- */
+.tourmaster-fb-sortable-col {
+	text-decoration: none !important;
+	color: inherit !important;
+	font-weight: 600;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	transition: color 0.15s ease;
+}
+
+.tourmaster-fb-sortable-col:hover {
+	color: #2271b1 !important;
+}
+
+.tourmaster-fb-sortable-col.sorted {
+	color: #2271b1 !important;
+}
+
+.tourmaster-fb-sort-indicator {
+	font-size: 11px;
+	opacity: 0.7;
+}
+
+th.sortable {
+	cursor: pointer;
+}
+
+/* ---- Event Name Badges ---- */
+.tourmaster-fb-event-badge {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.3px;
+}
+
+.tourmaster-fb-event-purchase            { background: #e8f5e9; color: #2e7d32; }
+.tourmaster-fb-event-lead                { background: #fff3e0; color: #e65100; }
+.tourmaster-fb-event-completeregistration { background: #e3f2fd; color: #1565c0; }
+.tourmaster-fb-event-initiatecheckout    { background: #f3e5f5; color: #7b1fa2; }
+
+/* ---- Status Badges ---- */
+.tourmaster-fb-status-badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 12px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+}
+
+.tourmaster-fb-status-new     { background: #e3f2fd; color: #1565c0; }
+.tourmaster-fb-status-sending { background: #fff8e1; color: #f9a825; }
+.tourmaster-fb-status-success { background: #e8f5e9; color: #2e7d32; }
+.tourmaster-fb-status-failed  { background: #ffebee; color: #c62828; }
+
+/* ---- Payload ---- */
+.tourmaster-fb-payload-summary {
+	display: block;
+	font-size: 12px;
+	color: #50575e;
+	margin-bottom: 6px;
+	max-width: 280px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tourmaster-fb-toggle-payload {
+	font-size: 11px !important;
+}
+
+.tourmaster-fb-payload-detail {
+	margin-top: 8px;
+}
+
+.tourmaster-fb-payload-detail pre {
+	background: #f6f7f7;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+	padding: 10px;
+	font-size: 11px;
+	max-height: 200px;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+/* ---- Action Buttons ---- */
+.tourmaster-fb-fire-event,
+.tourmaster-fb-delete-event {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 2px;
+	margin-bottom: 2px !important;
+}
+
+.tourmaster-fb-delete-event {
+	color: #d63638 !important;
+	border-color: #d63638 !important;
+}
+
+.tourmaster-fb-delete-event:hover {
+	background: #d63638 !important;
+	color: #fff !important;
+}
+
+/* ---- Bottom tablenav ---- */
+.tablenav.bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.tablenav.bottom .tablenav-pages {
+	margin: 0;
+}
+
+/* ---- Row fade-out animation ---- */
+.tourmaster-fb-row-fade {
+	transition: opacity 0.4s ease;
+	opacity: 0;
+}
+
+/* Highlight selected rows */
+.tourmaster-fb-events-table tbody tr:has(.tourmaster-fb-row-checkbox:checked) {
+	background-color: #f0f6fc !important;
+}
