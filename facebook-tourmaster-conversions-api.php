@@ -3,7 +3,7 @@
 Plugin Name: Tour Master Facebook Conversions API
 Plugin URI: 
 Description: Tour Master Facebook Conversions API plugin - asynchronous, DB-backed queue
-Version: 1.1.1
+Version: 2.0.0
 Author: DevKit SIO
 Author URI: http://www.devkit-sio.com
 License: MIT
